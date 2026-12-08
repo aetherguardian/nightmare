@@ -81,7 +81,10 @@ class Agent(embodied.jax.Agent):
 
     scales = self.config.loss_scales.copy()
     rec = scales.pop('rec')
-    scales.update({k: rec for k in dec_space})
+    overrides = dict(self.config.rec_scales)
+    unknown = set(overrides) - set(dec_space)
+    assert not unknown, f'rec_scales names unknown observation keys: {unknown}'
+    scales.update({k: overrides.get(k, rec) for k in dec_space})
     self.scales = scales
 
   @property

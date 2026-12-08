@@ -87,6 +87,7 @@ defaults:
 
   agent:
     loss_scales: {rec: 1.0, rew: 1.0, con: 1.0, dyn: 1.0, rep: 0.1, policy: 1.0, value: 1.0, repval: 0.3, fail: 1.0}
+    rec_scales: {}
     opt: {lr: 4e-5, agc: 0.3, eps: 1e-20, beta1: 0.9, beta2: 0.999, momentum: True, wd: 0.0, schedule: const, warmup: 1000, anneal: 0}
     ac_grads: False
     dyn:
@@ -121,6 +122,9 @@ defaults:
     repval_grad: True
     report: True
     report_gradnorms: False
+
+nightmare:
+  agent.rec_scales: {vector_fail: 5.0}  
 
 size1m: &size1m
   .*\.rssm: {deter: 512, hidden: 64, classes: 4}
