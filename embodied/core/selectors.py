@@ -197,6 +197,46 @@ class Prioritized:
       return mean
 
 
+class Curious(Prioritized):
+  """Curious Replay (Kauvar et al., ICML 2023): per-step priority
+  c * beta**v + (|L| + eps)**alpha, where v counts how often the step was
+  trained on and L is its latest world-model loss."""
+
+  def __init__(
+      self, c=1e4, beta=0.7, alpha=0.7, eps=0.01, initial=1e5, maxfrac=0.5,
+      branching=16, seed=0):
+    super().__init__(
+      exponent=1.0, initial=initial, zero_on_sample=False,
+      maxfrac=maxfrac, branching=branching, seed=seed)  
+    self.c = float(c)
+    self.beta = float(beta)
+    self.alpha = float(alpha)
+    self.eps = float(eps)
+    self.counts = collections.defaultdict(int)   # step ID -> times trained on
+
+  def prioritize(self, stepids, losses):
+    if not isinstance(stepids[0], bytes):
+      stepids = [x.tobytes() for x in stepids]
+    keep, prios = [], []
+    for stepid, loss in zip(stepids, losses):
+      if stepid not in self.stepitems:
+        continue                     # step left the buffer since it was sampled
+      self.counts[stepid] += 1       # this report = one more replay
+      count_term = self.c * self.beta ** self.counts[stepid]
+      loss_term = (abs(float(loss)) + self.eps) ** self.alpha
+      keep.append(stepid)
+      prios.append(count_term + loss_term)
+    if keep:
+      super().prioritize(keep, prios)
+
+  def __delitem__(self, key):
+    stepids = self.items[key]
+    super().__delitem__(key)
+    for stepid in stepids:
+      if stepid not in self.stepitems:   # no sequence uses this step anymore
+        self.counts.pop(stepid, None)  
+
+
 class Mixture:
 
   def __init__(self, selectors, fractions, seed=0):

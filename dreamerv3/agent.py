@@ -149,7 +149,7 @@ class Agent(embodied.jax.Agent):
 
   def train(self, carry, data):
     carry, obs, prevact, stepid = self._apply_replay_context(carry, data)
-    metrics, (carry, entries, outs, mets) = self.opt(
+    metrics, (carry, entries, lossouts, mets) = self.opt(
         self.loss, carry, obs, prevact, training=True, has_aux=True)
     metrics.update(mets)
     self.slowval.update()
@@ -161,8 +161,9 @@ class Agent(embodied.jax.Agent):
       assert all(x.shape[:2] == (B, T) for x in updates.values()), (
           (B, T), {k: v.shape for k, v in updates.items()})
       outs['replay'] = updates
-    # if self.config.replay.fracs.priority > 0:
-    #   outs['replay']['priority'] = losses['model']
+    if self.config.replay_priority:
+      assert self.config.replay_context, 'Curious Replay needs replay_context > 0'
+      outs['replay']['priority'] = lossouts['priority']
     carry = (*carry, {k: data[k][:, -1] for k in self.act_space})
     return carry, outs, metrics
 
@@ -216,6 +217,9 @@ class Agent(embodied.jax.Agent):
     B, T = reset.shape
     shapes = {k: v.shape for k, v in losses.items()}
     assert all(x == (B, T) for x in shapes.values()), ((B, T), shapes)
+
+    # Per-step world-model loss: the priority signal for Curious Replay.
+    priority = sg(sum(v * self.scales[k] for k, v in losses.items()))   
 
     # Imagination
     K = min(self.config.imag_last or T, T)
@@ -281,7 +285,7 @@ class Agent(embodied.jax.Agent):
 
     carry = (enc_carry, dyn_carry, dec_carry)
     entries = (enc_entries, dyn_entries, dec_entries)
-    outs = {'tokens': tokens, 'repfeat': repfeat, 'losses': losses}
+    outs = {'tokens': tokens, 'repfeat': repfeat, 'losses': losses,'priority': priority}
     return loss, (carry, entries, outs, metrics)
 
   def report(self, carry, data):

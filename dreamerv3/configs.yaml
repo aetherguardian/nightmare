@@ -39,8 +39,9 @@ defaults:
   replay:
     size: 5e6
     online: True
-    fracs: {uniform: 1.0, priority: 0.0, recency: 0.0}
+    fracs: {uniform: 1.0, priority: 0.0, recency: 0.0, curious: 0.0}
     prio: {exponent: 0.8, maxfrac: 0.5, initial: inf, zero_on_sample: True}
+    curious: {c: 1e4, beta: 0.7, alpha: 0.7, eps: 0.01, initial: 1e5, maxfrac: 0.5}
     priosignal: model
     recexp: 1.0
     chunksize: 1024
@@ -155,6 +156,9 @@ size400m: &size400m
   .*\.rssm: {deter: 12288, hidden: 1536, classes: 96}
   .*\.depth: 96
   .*\.units: 1536
+
+curiousreplay:
+  replay.fracs: {uniform: 0.0, priority: 0.0, recency: 0.0, curious: 1.0}
 
 minecraft:
   task: minecraft_diamond

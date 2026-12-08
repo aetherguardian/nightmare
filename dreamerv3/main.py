@@ -149,6 +149,7 @@ def make_agent(config):
       batch_size=config.batch_size,
       batch_length=config.batch_length,
       replay_context=config.replay_context,
+      replay_priority=bool(config.replay.fracs.priority > 0 or config.replay.fracs.curious > 0),
       report_length=config.report_length,
       replica=config.replica,
       replicas=config.replicas,
@@ -210,6 +211,7 @@ def make_replay(config, folder, mode='train'):
         uniform=selectors.Uniform(),
         priority=selectors.Prioritized(**config.replay.prio),
         recency=selectors.Recency(recency),
+        curious=selectors.Curious(**config.replay.curious),
     ), config.replay.fracs)
 
   return embodied.replay.Replay(**kwargs)
